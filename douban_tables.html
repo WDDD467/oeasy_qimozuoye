@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣TOP250电影数据表格</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            overflow-x: auto;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .nav-tab:hover {
+            background: rgba(79, 172, 254, 0.1);
+            color: #4facfe;
+        }
+        
+        .nav-tab.active {
+            color: #4facfe;
+            background: white;
+        }
+        
+        .nav-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .tab-content {
+            padding: 30px;
+        }
+        
+        .tab-pane {
+            display: none;
+        }
+        
+        .tab-pane.active {
+            display: block;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            font-size: 14px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+        }
+        
+        th::after {
+            content: ' ↕';
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        th.asc::after {
+            content: ' ↑';
+        }
+        
+        th.desc::after {
+            content: ' ↓';
+        }
+        
+        tr:hover {
+            background: rgba(79, 172, 254, 0.05);
+        }
+        
+        .rating {
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+        
+        .high-rating {
+            color: #4ecdc4;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #6c757d;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 150px;
+            margin: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .back-btn {
+            display: inline-block;
+            margin: 20px 30px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .table-container {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>豆瓣TOP250电影数据表格</h1>
+            <p>多维度排序分析 - 评分 | 国籍 | 类型 | 导演</p>
+            <div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 5px; margin-top: 10px; font-size: 14px;">
+                <strong>排序说明：</strong>
+                <span style="margin: 0 10px;">📊 <strong>评分表格：</strong>按评分从高到低排序</span>
+                <span style="margin: 0 10px;">🌍 <strong>国籍表格：</strong>按电影数量从多到少排序</span>
+                <span style="margin: 0 10px;">🎭 <strong>类型表格：</strong>按电影数量从多到少排序</span>
+                <span style="margin: 0 10px;">🎬 <strong>导演表格：</strong>按作品数量从多到少排序</span>
+                <br><small>💡 提示：点击表格列标题可以进行手动排序（↑升序 ↓降序）</small>
+            </div>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('rating')">按评分排序</button>
+            <button class="nav-tab" onclick="showTab('country')">按国籍排序</button>
+            <button class="nav-tab" onclick="showTab('genre')">按类型排序</button>
+            <button class="nav-tab" onclick="showTab('director')">按导演排序</button>
+        </div>
+        
+        <div class="tab-content">
+            <div id="loading" class="loading">正在加载数据...</div>
+            
+            <div id="rating" class="tab-pane active">
+                <div class="stats">
+                    <div class="stat-card">
+                        <h3 id="avgRating">-</h3>
+                        <p>平均评分</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="highRatingCount">-</h3>
+                        <p>9分以上</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="totalMovies">-</h3>
+                        <p>总电影数</p>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="ratingTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('ratingTable', 0)">排名</th>
+                                <th onclick="sortTable('ratingTable', 1)">电影名称</th>
+                                <th onclick="sortTable('ratingTable', 2)">评分</th>
+                                <th onclick="sortTable('ratingTable', 3)">评价人数</th>
+                                <th onclick="sortTable('ratingTable', 4)">导演</th>
+                                <th onclick="sortTable('ratingTable', 5)">主演</th>
+                                <th onclick="sortTable('ratingTable', 6)">年份</th>
+                                <th onclick="sortTable('ratingTable', 7)">国家/地区</th>
+                                <th onclick="sortTable('ratingTable', 8)">类型</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ratingTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="country" class="tab-pane">
+                <div class="table-container">
+                    <table id="countryTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('countryTable', 0)">国家/地区</th>
+                                <th onclick="sortTable('countryTable', 1)">电影数量</th>
+                                <th onclick="sortTable('countryTable', 2)">平均评分</th>
+                                <th onclick="sortTable('countryTable', 3)">最高评分电影</th>
+                                <th onclick="sortTable('countryTable', 4)">主要类型</th>
+                            </tr>
+                        </thead>
+                        <tbody id="countryTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="genre" class="tab-pane">
+                <div class="table-container">
+                    <table id="genreTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('genreTable', 0)">类型</th>
+                                <th onclick="sortTable('genreTable', 1)">电影数量</th>
+                                <th onclick="sortTable('genreTable', 2)">平均评分</th>
+                                <th onclick="sortTable('genreTable', 3)">最高评分电影</th>
+                                <th onclick="sortTable('genreTable', 4)">主要国家</th>
+                            </tr>
+                        </thead>
+                        <tbody id="genreTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="director" class="tab-pane">
+                <div class="table-container">
+                    <table id="directorTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('directorTable', 0)">导演</th>
+                                <th onclick="sortTable('directorTable', 1)">电影数量</th>
+                                <th onclick="sortTable('directorTable', 2)">平均评分</th>
+                                <th onclick="sortTable('directorTable', 3)">最高评分电影</th>
+                                <th onclick="sortTable('directorTable', 4)">主要类型</th>
+                            </tr>
+                        </thead>
+                        <tbody id="directorTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <a href="douban_visualization.html" class="back-btn">← 返回可视化页面</a>
+    </div>
+
+    <script>
+        let movieData = [];
+        let countryData = [];
+        let genreData = [];
+        let directorData = [];
+        
+        // 加载数据
+        async function loadData() {
+            try {
+                const response = await fetch('douban_analysis_results.json');
+                const data = await response.json();
+                
+                if (data.movies) {
+                    movieData = data.movies;
+                    processData();
+                    renderTables();
+                    document.getElementById('loading').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('数据加载失败:', error);
+                document.getElementById('loading').innerHTML = '数据加载失败，请刷新页面重试';
+            }
+        }
+        
+        // 处理数据
+        function processData() {
+            // 按评分排序的电影数据
+            movieData.sort((a, b) => parseFloat(b.评分) - parseFloat(a.评分));
+            
+            // 处理国家数据
+            const countryMap = {};
+            movieData.forEach(movie => {
+                const countries = movie.主要国家 ? [movie.主要国家] : ['未知'];
+                countries.forEach(country => {
+                    if (!countryMap[country]) {
+                        countryMap[country] = {
+                            name: country,
+                            movies: [],
+                            totalRating: 0
+                        };
+                    }
+                    countryMap[country].movies.push(movie);
+                    countryMap[country].totalRating += parseFloat(movie.评分) || 0;
+                });
+            });
+            
+            countryData = Object.values(countryMap).map(country => ({
+                name: country.name,
+                count: country.movies.length,
+                avgRating: (country.totalRating / country.movies.length).toFixed(2),
+                topMovie: country.movies.sort((a, b) => parseFloat(b.评分) - parseFloat(a.评分))[0],
+                genres: getTopGenres(country.movies)
+            })).sort((a, b) => b.count - a.count);
+            
+            // 处理类型数据
+            const genreMap = {};
+            movieData.forEach(movie => {
+                const genres = movie.电影类型 ? movie.电影类型.split('/').map(g => g.trim()) : ['未知'];
+                genres.forEach(genre => {
+                    if (!genreMap[genre]) {
+                        genreMap[genre] = {
+                            name: genre,
+                            movies: [],
+                            totalRating: 0
+                        };
+                    }
+                    genreMap[genre].movies.push(movie);
+                    genreMap[genre].totalRating += parseFloat(movie.评分) || 0;
+                });
+            });
+            
+            genreData = Object.values(genreMap).map(genre => ({
+                name: genre.name,
+                count: genre.movies.length,
+                avgRating: (genre.totalRating / genre.movies.length).toFixed(2),
+                topMovie: genre.movies.sort((a, b) => parseFloat(b.评分) - parseFloat(a.评分))[0],
+                countries: getTopCountries(genre.movies)
+            })).sort((a, b) => b.count - a.count);
+            
+            // 处理导演数据
+            const directorMap = {};
+            movieData.forEach(movie => {
+                const directors = movie.导演 ? movie.导演.split('/').map(d => d.trim()) : ['未知'];
+                directors.forEach(director => {
+                    if (!directorMap[director]) {
+                        directorMap[director] = {
+                            name: director,
+                            movies: [],
+                            totalRating: 0
+                        };
+                    }
+                    directorMap[director].movies.push(movie);
+                    directorMap[director].totalRating += parseFloat(movie.评分) || 0;
+                });
+            });
+            
+            directorData = Object.values(directorMap).map(director => ({
+                name: director.name,
+                count: director.movies.length,
+                avgRating: (director.totalRating / director.movies.length).toFixed(2),
+                topMovie: director.movies.sort((a, b) => parseFloat(b.评分) - parseFloat(a.评分))[0],
+                genres: getTopGenres(director.movies)
+            })).sort((a, b) => b.count - a.count);
+        }
+        
+        // 获取主要类型
+        function getTopGenres(movies) {
+            const genreCount = {};
+            movies.forEach(movie => {
+                const genres = movie.电影类型 ? movie.电影类型.split('/').map(g => g.trim()) : [];
+                genres.forEach(genre => {
+                    genreCount[genre] = (genreCount[genre] || 0) + 1;
+                });
+            });
+            
+            return Object.entries(genreCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([genre, count]) => genre)
+                .join(', ') || '未知';
+        }
+        
+        // 获取主要国家
+        function getTopCountries(movies) {
+            const countryCount = {};
+            movies.forEach(movie => {
+                const countries = movie.国家 ? movie.国家.split('/').map(c => c.trim()) : [];
+                countries.forEach(country => {
+                    countryCount[country] = (countryCount[country] || 0) + 1;
+                });
+            });
+            
+            return Object.entries(countryCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([country, count]) => country)
+                .join(', ') || '未知';
+        }
+        
+        // 渲染表格
+        function renderTables() {
+            // 更新统计信息
+            document.getElementById('avgRating').textContent = 
+                (movieData.reduce((sum, movie) => sum + parseFloat(movie.评分), 0) / movieData.length).toFixed(2);
+            document.getElementById('highRatingCount').textContent = 
+                movieData.filter(movie => parseFloat(movie.评分) >= 9.0).length;
+            document.getElementById('totalMovies').textContent = movieData.length;
+            
+            // 渲染评分表格
+            const ratingTableBody = document.getElementById('ratingTableBody');
+            ratingTableBody.innerHTML = movieData.slice(0, 50).map((movie, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${movie.标题}</strong></td>
+                    <td class="rating ${parseFloat(movie.评分) >= 9.0 ? 'high-rating' : ''}">${movie.评分}</td>
+                    <td>${parseInt(movie.评价人数 || 0).toLocaleString()}</td>
+                    <td>${movie.导演 || '未知'}</td>
+                    <td>${movie.主演 ? movie.主演.split('/')[0] : '未知'}</td>
+                    <td>${movie.上映年份 || '未知'}</td>
+                    <td>${movie.主要国家 || '未知'}</td>
+                    <td>${movie.电影类型 ? movie.电影类型.split('/')[0] : '未知'}</td>
+                </tr>
+            `).join('');
+            
+            // 渲染国家表格
+            const countryTableBody = document.getElementById('countryTableBody');
+            countryTableBody.innerHTML = countryData.slice(0, 15).map(country => `
+                <tr>
+                    <td><strong>${country.name}</strong></td>
+                    <td>${country.count}</td>
+                    <td class="rating">${country.avgRating}</td>
+                    <td>${country.topMovie.标题} (${country.topMovie.评分})</td>
+                    <td>${country.genres}</td>
+                </tr>
+            `).join('');
+            
+            // 渲染类型表格
+            const genreTableBody = document.getElementById('genreTableBody');
+            genreTableBody.innerHTML = genreData.slice(0, 15).map(genre => `
+                <tr>
+                    <td><strong>${genre.name}</strong></td>
+                    <td>${genre.count}</td>
+                    <td class="rating">${genre.avgRating}</td>
+                    <td>${genre.topMovie.标题} (${genre.topMovie.评分})</td>
+                    <td>${genre.countries}</td>
+                </tr>
+            `).join('');
+            
+            // 渲染导演表格
+            const directorTableBody = document.getElementById('directorTableBody');
+            directorTableBody.innerHTML = directorData.slice(0, 15).map(director => `
+                <tr>
+                    <td><strong>${director.name}</strong></td>
+                    <td>${director.count}</td>
+                    <td class="rating">${director.avgRating}</td>
+                    <td>${director.topMovie.标题} (${director.topMovie.评分})</td>
+                    <td>${director.genres}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // 切换标签页
+        function showTab(tabName) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active');
+            });
+            
+            // 移除所有标签的激活状态
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的标签页
+            document.getElementById(tabName).classList.add('active');
+            
+            // 激活选中的标签
+            event.target.classList.add('active');
+        }
+        
+        // 表格排序
+        function sortTable(tableId, columnIndex) {
+            const table = document.getElementById(tableId);
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            const header = table.getElementsByTagName('th')[columnIndex];
+            
+            // 移除其他表头的排序状态
+            table.querySelectorAll('th').forEach(th => {
+                th.classList.remove('asc', 'desc');
+            });
+            
+            // 切换排序方向
+            const isAscending = !header.classList.contains('asc');
+            header.classList.toggle('asc', isAscending);
+            header.classList.toggle('desc', !isAscending);
+            
+            // 排序行
+            rows.sort((a, b) => {
+                const aCell = a.getElementsByTagName('td')[columnIndex];
+                const bCell = b.getElementsByTagName('td')[columnIndex];
+                
+                let aValue = aCell.textContent.trim();
+                let bValue = bCell.textContent.trim();
+                
+                // 尝试转换为数字
+                const aNum = parseFloat(aValue);
+                const bNum = parseFloat(bValue);
+                
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    aValue = aNum;
+                    bValue = bNum;
+                }
+                
+                if (aValue < bValue) return isAscending ? -1 : 1;
+                if (aValue > bValue) return isAscending ? 1 : -1;
+                return 0;
+            });
+            
+            // 重新排列行
+            rows.forEach(row => tbody.appendChild(row));
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+    </script>
+</body>
+</html>

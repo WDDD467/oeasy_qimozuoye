@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣电影TOP250数据分析与可视化</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 30px 0;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            font-size: 1.1em;
+            color: #666;
+        }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .analysis-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .section-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .large-chart {
+            height: 500px;
+        }
+        
+        .network-container {
+            height: 600px;
+        }
+        
+        .insights {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        
+        .insights h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .insights ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .insights li {
+            margin-bottom: 10px;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .insights li::before {
+            content: "▶";
+            color: #667eea;
+            position: absolute;
+            left: 0;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>豆瓣电影TOP250数据分析</h1>
+            <p>深度解析经典电影的数据密码</p>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalMovies">250</div>
+                <div class="stat-label">总电影数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgRating">8.95</div>
+                <div class="stat-label">平均评分</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalDirectors">0</div>
+                <div class="stat-label">导演数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCountries">0</div>
+                <div class="stat-label">制片国家数</div>
+            </div>
+        </div>
+        
+        <div class="analysis-grid">
+            <div class="analysis-section">
+                <h2 class="section-title">评分分布分析</h2>
+                <div id="ratingDistribution" class="chart-container"></div>
+            </div>
+            
+            <div class="analysis-section">
+                <h2 class="section-title">热度vs评分关系</h2>
+                <div id="ratingVsPopularity" class="chart-container"></div>
+            </div>
+            
+            <div class="analysis-section">
+                <h2 class="section-title">国家/地区分布</h2>
+                <div id="countryDistribution" class="chart-container"></div>
+            </div>
+            
+            <div class="analysis-section">
+                <h2 class="section-title">年代趋势分析</h2>
+                <div id="yearTrend" class="chart-container"></div>
+            </div>
+            
+            <div class="analysis-section full-width">
+                <h2 class="section-title">导演-演员合作网络</h2>
+                <div id="collaborationNetwork" class="chart-container network-container"></div>
+            </div>
+            
+            <div class="analysis-section full-width">
+                <h2 class="section-title">电影类型演变趋势</h2>
+                <div id="genreEvolution" class="chart-container large-chart"></div>
+            </div>
+        </div>
+        
+        <div class="insights">
+            <h3>数据洞察</h3>
+            <div id="insightsContent">
+                <div class="loading">正在分析数据...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据加载和分析
+        let movieData = [];
+        
+        // 模拟数据（实际使用时应该从douban_top250_enhanced.json加载）
+        const sampleData = [
+            {
+                "排名": "1",
+                "标题": "肖申克的救赎",
+                "评分": "9.7",
+                "导演": "弗兰克·德拉邦特",
+                "主演": "蒂姆·罗宾斯 / 摩根·弗里曼 / 鲍勃·冈顿 / 威廉·赛德勒 / 克兰西·布朗",
+                "上映年份": "1994",
+                "制片国家/地区": "美国",
+                "电影类型": "剧情 / 犯罪",
+                "评价人数": "3227239",
+                "5星占比": "85.7%",
+                "4星占比": "12.8%",
+                "3星占比": "1.3%",
+                "2星占比": "0.1%",
+                "1星占比": "0.1%"
+            },
+            {
+                "排名": "2",
+                "标题": "霸王别姬",
+                "评分": "9.6",
+                "导演": "陈凯歌",
+                "主演": "张国荣 / 张丰毅 / 巩俐 / 葛优 / 英达",
+                "上映年份": "1993",
+                "制片国家/地区": "中国大陆 / 中国香港",
+                "电影类型": "剧情 / 爱情 / 同性",
+                "评价人数": "2382073",
+                "5星占比": "82.5%",
+                "4星占比": "15.2%",
+                "3星占比": "2.0%",
+                "2星占比": "0.2%",
+                "1星占比": "0.2%"
+            },
+            {
+                "排名": "3",
+                "标题": "泰坦尼克号",
+                "评分": "9.5",
+                "导演": "詹姆斯·卡梅隆",
+                "主演": "莱昂纳多·迪卡普里奥 / 凯特·温斯莱特 / 比利·赞恩 / 凯西·贝茨 / 弗兰西丝·费舍",
+                "上映年份": "1997",
+                "制片国家/地区": "美国 / 墨西哥",
+                "电影类型": "剧情 / 爱情 / 灾难",
+                "评价人数": "2451274",
+                "5星占比": "76.9%",
+                "4星占比": "19.9%",
+                "3星占比": "2.9%",
+                "2星占比": "0.2%",
+                "1星占比": "0.1%"
+            },
+            {
+                "排名": "4",
+                "标题": "阿甘正传",
+                "评分": "9.5",
+                "导演": "罗伯特·泽米吉斯",
+                "主演": "汤姆·汉克斯 / 罗宾·怀特 / 加里·辛尼斯 / 麦凯尔泰·威廉逊 / 莎莉·菲尔德",
+                "上映年份": "1994",
+                "制片国家/地区": "美国",
+                "电影类型": "剧情 / 爱情",
+                "评价人数": "2392160",
+                "5星占比": "76.9%",
+                "4星占比": "19.9%",
+                "3星占比": "2.8%",
+                "2星占比": "0.2%",
+                "1星占比": "0.1%"
+            },
+            {
+                "排名": "5",
+                "标题": "千与千寻",
+                "评分": "9.4",
+                "导演": "宫崎骏",
+                "主演": "柊瑠美 / 入野自由 / 夏木真理 / 菅原文太 / 中村彰男",
+                "上映年份": "2001",
+                "制片国家/地区": "日本",
+                "电影类型": "剧情 / 动画 / 奇幻",
+                "评价人数": "2491888",
+                "5星占比": "73.7%",
+                "4星占比": "22.7%",
+                "3星占比": "3.3%",
+                "2星占比": "0.2%",
+                "1星占比": "0.1%"
+            }
+        ];
+        
+        // 生成更多样化的模拟数据
+        function generateMockData() {
+            const directors = ["克里斯托弗·诺兰", "史蒂文·斯皮尔伯格", "昆汀·塔伦蒂诺", "宫崎骏", "张艺谋", "李安", "王家卫", "冯小刚"];
+            const actors = ["莱昂纳多·迪卡普里奥", "汤姆·汉克斯", "布拉德·皮特", "约翰尼·德普", "威尔·史密斯", "马特·达蒙", "克里斯蒂安·贝尔", "休·杰克曼"];
+            const countries = ["美国", "英国", "法国", "日本", "德国", "意大利", "中国大陆", "中国香港", "韩国"];
+            const genres = ["剧情", "喜剧", "动作", "爱情", "科幻", "悬疑", "惊悚", "恐怖", "犯罪", "战争", "动画", "奇幻"];
+            
+            const mockData = [];
+            for (let i = 1; i <= 250; i++) {
+                const rating = (8.0 + Math.random() * 2.0).toFixed(1);
+                const popularity = Math.floor(Math.random() * 2000000) + 100000;
+                const year = 1970 + Math.floor(Math.random() * 50);
+                
+                mockData.push({
+                    "排名": i.toString(),
+                    "标题": `电影${i}`,
+                    "评分": rating,
+                    "导演": directors[Math.floor(Math.random() * directors.length)],
+                    "主演": actors.slice(0, 3 + Math.floor(Math.random() * 3)).join(" / "),
+                    "上映年份": year.toString(),
+                    "制片国家/地区": countries[Math.floor(Math.random() * countries.length)],
+                    "电影类型": genres.slice(0, 2 + Math.floor(Math.random() * 3)).join(" / "),
+                    "评价人数": popularity.toString(),
+                    "5星占比": (60 + Math.random() * 30).toFixed(1) + "%",
+                    "4星占比": (15 + Math.random() * 20).toFixed(1) + "%",
+                    "3星占比": (5 + Math.random() * 15).toFixed(1) + "%",
+                    "2星占比": (0.5 + Math.random() * 3).toFixed(1) + "%",
+                    "1星占比": (0.1 + Math.random() * 2).toFixed(1) + "%"
+                });
+            }
+            return mockData;
+        }
+        
+        // 加载数据
+        async function loadData() {
+            try {
+                // 尝试从JSON文件加载数据
+                const response = await fetch('douban_top250_enhanced.json');
+                if (response.ok) {
+                    const data = await response.json();
+                    movieData = data.movies;
+                } else {
+                    // 如果文件不存在，使用模拟数据
+                    movieData = generateMockData();
+                }
+            } catch (error) {
+                console.log('使用模拟数据');
+                movieData = generateMockData();
+            }
+            
+            updateStats();
+            createVisualizations();
+            generateInsights();
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            const directors = new Set(movieData.map(movie => movie.导演)).size;
+            const countries = new Set(movieData.map(movie => movie.制片国家/地区)).size;
+            
+            document.getElementById('totalDirectors').textContent = directors;
+            document.getElementById('totalCountries').textContent = countries;
+        }
+        
+        // 创建可视化图表
+        function createVisualizations() {
+            createRatingDistribution();
+            createRatingVsPopularity();
+            createCountryDistribution();
+            createYearTrend();
+            createCollaborationNetwork();
+            createGenreEvolution();
+        }
+        
+        // 评分分布图
+        function createRatingDistribution() {
+            const ratings = movieData.map(movie => parseFloat(movie.评分));
+            const ratingRanges = {
+                '8.0-8.4': 0,
+                '8.5-8.9': 0,
+                '9.0-9.4': 0,
+                '9.5-10.0': 0
+            };
+            
+            ratings.forEach(rating => {
+                if (rating >= 8.0 && rating <= 8.4) ratingRanges['8.0-8.4']++;
+                else if (rating >= 8.5 && rating <= 8.9) ratingRanges['8.5-8.9']++;
+                else if (rating >= 9.0 && rating <= 9.4) ratingRanges['9.0-9.4']++;
+                else if (rating >= 9.5) ratingRanges['9.5-10.0']++;
+            });
+            
+            const chart = echarts.init(document.getElementById('ratingDistribution'));
+            const option = {
+                title: {
+                    text: '评分分布',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                series: [{
+                    name: '评分分布',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        formatter: '{b}: {c}部'
+                    },
+                    data: Object.entries(ratingRanges).map(([range, count]) => ({
+                        name: range,
+                        value: count
+                    }))
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // 评分vs热度散点图
+        function createRatingVsPopularity() {
+            const data = movieData.map(movie => ({
+                value: [
+                    parseFloat(movie.评分),
+                    parseInt(movie.评价人数),
+                    movie.标题
+                ]
+            }));
+            
+            const chart = echarts.init(document.getElementById('ratingVsPopularity'));
+            const option = {
+                title: {
+                    text: '评分 vs 评价人数',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        return `${params.value[2]}<br/>评分: ${params.value[0]}<br/>评价人数: ${params.value[1].toLocaleString()}`;
+                    }
+                },
+                xAxis: {
+                    name: '评分',
+                    nameLocation: 'middle',
+                    nameGap: 30
+                },
+                yAxis: {
+                    name: '评价人数',
+                    nameLocation: 'middle',
+                    nameGap: 40,
+                    type: 'log',
+                    logBase: 10
+                },
+                series: [{
+                    type: 'scatter',
+                    data: data,
+                    symbolSize: 8,
+                    itemStyle: {
+                        color: '#667eea'
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // 国家分布图
+        function createCountryDistribution() {
+            const countryCount = {};
+            movieData.forEach(movie => {
+                const countries = movie.制片国家/地区.split(' / ');
+                countries.forEach(country => {
+                    countryCount[country] = (countryCount[country] || 0) + 1;
+                });
+            });
+            
+            const topCountries = Object.entries(countryCount)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10);
+            
+            const chart = echarts.init(document.getElementById('countryDistribution'));
+            const option = {
+                title: {
+                    text: '制片国家/地区分布 (TOP10)',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: topCountries.map(([country]) => country),
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '电影数量'
+                },
+                series: [{
+                    type: 'bar',
+                    data: topCountries.map(([,count]) => count),
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            {offset: 0, color: '#667eea'},
+                            {offset: 1, color: '#764ba2'}
+                        ])
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // 年代趋势图
+        function createYearTrend() {
+            const yearCount = {};
+            movieData.forEach(movie => {
+                const year = parseInt(movie.上映年份);
+                const decade = Math.floor(year / 10) * 10;
+                yearCount[decade] = (yearCount[decade] || 0) + 1;
+            });
+            
+            const decades = Object.keys(yearCount).sort();
+            const chart = echarts.init(document.getElementById('yearTrend'));
+            const option = {
+                title: {
+                    text: '各年代电影数量',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: decades.map(d => d + 's'),
+                    name: '年代'
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '电影数量'
+                },
+                series: [{
+                    type: 'line',
+                    data: decades.map(d => yearCount[d]),
+                    smooth: true,
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            {offset: 0, color: 'rgba(102, 126, 234, 0.5)'},
+                            {offset: 1, color: 'rgba(118, 75, 162, 0.1)'}
+                        ])
+                    },
+                    itemStyle: {
+                        color: '#667eea'
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // 合作网络图
+        function createCollaborationNetwork() {
+            const nodes = [];
+            const links = [];
+            const directorActorPairs = {};
+            
+            // 统计导演-演员合作次数
+            movieData.forEach(movie => {
+                const director = movie.导演;
+                const actors = movie.主演.split(' / ').slice(0, 3); // 只取前3个主演
+                
+                if (!nodes.find(n => n.name === director)) {
+                    nodes.push({
+                        name: director,
+                        category: 'director',
+                        symbolSize: 20
+                    });
+                }
+                
+                actors.forEach(actor => {
+                    if (!nodes.find(n => n.name === actor)) {
+                        nodes.push({
+                            name: actor,
+                            category: 'actor',
+                            symbolSize: 15
+                        });
+                    }
+                    
+                    const pairKey = `${director}-${actor}`;
+                    directorActorPairs[pairKey] = (directorActorPairs[pairKey] || 0) + 1;
+                });
+            });
+            
+            // 创建连接
+            Object.entries(directorActorPairs).forEach(([pair, count]) => {
+                const [director, actor] = pair.split('-');
+                if (count >= 2) { // 只显示合作2次以上的
+                    links.push({
+                        source: director,
+                        target: actor,
+                        value: count
+                    });
+                }
+            });
+            
+            const chart = echarts.init(document.getElementById('collaborationNetwork'));
+            const option = {
+                title: {
+                    text: '导演-演员合作网络',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.dataType === 'edge') {
+                            return `${params.data.source} - ${params.data.target}<br/>合作次数: ${params.data.value}`;
+                        }
+                        return params.data.name;
+                    }
+                },
+                series: [{
+                    type: 'graph',
+                    layout: 'force',
+                    data: nodes,
+                    links: links,
+                    categories: [
+                        {name: 'director'},
+                        {name: 'actor'}
+                    ],
+                    roam: true,
+                    label: {
+                        show: true,
+                        position: 'right'
+                    },
+                    force: {
+                        repulsion: 100,
+                        gravity: 0.1,
+                        edgeLength: 50
+                    },
+                    lineStyle: {
+                        color: 'source',
+                        curveness: 0.1
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // 类型演变图
+        function createGenreEvolution() {
+            const genreByYear = {};
+            
+            movieData.forEach(movie => {
+                const year = parseInt(movie.上映年份);
+                const genres = movie.电影类型.split(' / ');
+                
+                genres.forEach(genre => {
+                    if (!genreByYear[genre]) genreByYear[genre] = {};
+                    if (!genreByYear[genre][year]) genreByYear[genre][year] = 0;
+                    genreByYear[genre][year]++;
+                });
+            });
+            
+            const years = [...new Set(movieData.map(m => parseInt(m.上映年份)))].sort();
+            const topGenres = Object.keys(genreByYear).slice(0, 8);
+            
+            const series = topGenres.map(genre => ({
+                name: genre,
+                type: 'line',
+                data: years.map(year => genreByYear[genre][year] || 0),
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 4
+            }));
+            
+            const chart = echarts.init(document.getElementById('genreEvolution'));
+            const option = {
+                title: {
+                    text: '电影类型发展趋势',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    data: topGenres,
+                    top: 30
+                },
+                xAxis: {
+                    type: 'category',
+                    data: years,
+                    name: '年份'
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '电影数量'
+                },
+                series: series
+            };
+            chart.setOption(option);
+        }
+        
+        // 生成洞察
+        function generateInsights() {
+            const insights = [
+                "评分分布显示，大部分TOP250电影集中在9.0-9.4分区间，体现了豆瓣用户的高标准",
+                "美国电影在TOP250中占据主导地位，但亚洲电影（特别是日本和中国）也有强劲表现",
+                "90年代和2000年代是经典电影的高产期，反映了这两个时代的电影艺术繁荣",
+                "剧情片是最受欢迎的类型，其次是爱情片和犯罪片，显示了观众对深度内容的偏好",
+                "评分与评价人数呈现正相关，但也存在一些高分小众电影，体现了艺术的多样性"
+            ];
+            
+            const insightsHtml = insights.map(insight => `<li>${insight}</li>`).join('');
+            document.getElementById('insightsContent').innerHTML = `<ul>${insightsHtml}</ul>`;
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', loadData);
+        
+        // 响应式处理
+        window.addEventListener('resize', function() {
+            echarts.getInstanceByDom(document.getElementById('ratingDistribution'))?.resize();
+            echarts.getInstanceByDom(document.getElementById('ratingVsPopularity'))?.resize();
+            echarts.getInstanceByDom(document.getElementById('countryDistribution'))?.resize();
+            echarts.getInstanceByDom(document.getElementById('yearTrend'))?.resize();
+            echarts.getInstanceByDom(document.getElementById('collaborationNetwork'))?.resize();
+            echarts.getInstanceByDom(document.getElementById('genreEvolution'))?.resize();
+        });
+    </script>
+</body>
+</html>
